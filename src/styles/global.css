@@ -13,6 +13,7 @@ body,
 }
 
 body {
+  overflow-x: hidden;
   font-family: var(--font-sans);
   background-color: var(--bg-app);
   color: var(--text-primary);
@@ -122,6 +123,7 @@ a {
 
   .main-area {
     margin-left: 0;
+    width: 100%;
   }
 
   .mobile-menu-btn {
