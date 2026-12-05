@@ -1,18 +1,22 @@
-import React, { useState } from 'react';
-import { PLATFORMS, TONES } from '../data/seedData';
-import { generateSocialCopy, getAiModeInfo } from '../services/aiService';
-import { SparklesIcon } from './Icons';
+import React, { useState } from "react";
+import { PLATFORMS, TONES } from "../data/seedData";
+import { generateSocialCopy, getAiModeInfo } from "../services/aiService";
+import { SparklesIcon } from "./Icons";
 
-export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, onNotify }) {
-  const [platform, setPlatform] = useState('linkedin');
-  const [tone, setTone] = useState('Professional');
-  const [topic, setTopic] = useState('');
-  const [audience, setAudience] = useState('');
+export default function AiCopyGenerator({
+  onScheduleFromAi,
+  onSaveDraftFromAi,
+  onNotify,
+}) {
+  const [platform, setPlatform] = useState("linkedin");
+  const [tone, setTone] = useState("Professional");
+  const [topic, setTopic] = useState("");
+  const [audience, setAudience] = useState("");
   const [includeHashtags, setIncludeHashtags] = useState(true);
   const [includeCta, setIncludeCta] = useState(true);
   const [variants, setVariants] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const aiInfo = getAiModeInfo();
   const activePlatform = PLATFORMS[platform];
@@ -20,11 +24,11 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
   const handleGenerate = async (e) => {
     e.preventDefault();
     if (!topic.trim()) {
-      setError('Please enter a topic or campaign brief to generate copy.');
+      setError("Please enter a topic or campaign brief to generate copy.");
       return;
     }
 
-    setError('');
+    setError("");
     setLoading(true);
     try {
       const results = await generateSocialCopy({
@@ -33,12 +37,14 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
         tone,
         audience,
         includeHashtags,
-        includeCta
+        includeCta,
       });
       setVariants(results);
-      onNotify(`Generated ${results.length} ${activePlatform.label} copy variants.`);
+      onNotify(
+        `Generated ${results.length} ${activePlatform.label} copy variants.`,
+      );
     } catch (err) {
-      setError(err.message || 'Unable to generate copy. Please try again.');
+      setError(err.message || "Unable to generate copy. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -47,9 +53,9 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
   const handleCopy = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
-      onNotify('Copied text to clipboard.');
+      onNotify("Copied text to clipboard.");
     } catch {
-      onNotify('Copy failed — please select and copy manually.');
+      onNotify("Copy failed — please select and copy manually.");
     }
   };
 
@@ -59,9 +65,18 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
         <div className="card-header">
           <div>
             <h2 className="card-title">AI Content Brief</h2>
-            <p className="card-subtitle">Engine: {aiInfo.label}</p>
+            <p className="card-subtitle">
+              {aiInfo.mode === "live"
+                ? `Connected to ${aiInfo.model}`
+                : "Local demo generator"}
+            </p>
           </div>
-          <span className="badge badge-scheduled">{activePlatform.label}</span>
+          <div className="ai-engine-state">
+            <span className={`ai-mode-indicator ${aiInfo.mode}`}>
+              {aiInfo.mode === "live" ? "Live API" : "Demo mode"}
+            </span>
+            <span>{activePlatform.label}</span>
+          </div>
         </div>
 
         <form onSubmit={handleGenerate}>
@@ -72,7 +87,7 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
                 <button
                   key={item.id}
                   type="button"
-                  className={`chip ${platform === item.id ? 'selected' : ''}`}
+                  className={`chip ${platform === item.id ? "selected" : ""}`}
                   onClick={() => setPlatform(item.id)}
                 >
                   <span
@@ -152,7 +167,13 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
           </div>
 
           {error && (
-            <p style={{ color: 'var(--danger)', fontSize: '0.84rem', marginBottom: '12px' }}>
+            <p
+              style={{
+                color: "var(--danger)",
+                fontSize: "0.84rem",
+                marginBottom: "12px",
+              }}
+            >
               {error}
             </p>
           )}
@@ -160,11 +181,15 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
           <button
             type="submit"
             className="btn btn-primary"
-            style={{ width: '100%' }}
+            style={{ width: "100%" }}
             disabled={loading}
           >
             <SparklesIcon size={16} />
-            <span>{loading ? 'Generating AI Variants...' : 'Generate 3 Copy Variants'}</span>
+            <span>
+              {loading
+                ? "Generating AI Variants..."
+                : "Generate 3 Copy Variants"}
+            </span>
           </button>
         </form>
       </section>
@@ -174,7 +199,8 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
           <div>
             <h2 className="card-title">Generated Output</h2>
             <p className="card-subtitle">
-              Platform limit: {activePlatform.charLimit.toLocaleString()} characters
+              Platform limit: {activePlatform.charLimit.toLocaleString()}{" "}
+              characters
             </p>
           </div>
           {variants.length > 0 && (
@@ -191,8 +217,9 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
 
         {variants.length === 0 ? (
           <div className="empty-state">
-            Enter your topic on the left and click <strong>Generate 3 Copy Variants</strong> to
-            produce ready-to-schedule social posts.
+            Enter your topic on the left and click{" "}
+            <strong>Generate 3 Copy Variants</strong> to produce
+            ready-to-schedule social posts.
           </div>
         ) : (
           <div className="variant-list">
@@ -203,8 +230,10 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
               return (
                 <article key={variant.id} className="variant-card">
                   <div className="variant-header">
-                    <strong style={{ fontSize: '0.88rem' }}>{variant.label}</strong>
-                    <span className={`char-counter ${isOver ? 'over' : ''}`}>
+                    <strong style={{ fontSize: "0.88rem" }}>
+                      {variant.label}
+                    </strong>
+                    <span className={`char-counter ${isOver ? "over" : ""}`}>
                       {charCount} / {activePlatform.charLimit} chars
                     </span>
                   </div>
@@ -228,7 +257,7 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
                           onSaveDraftFromAi({
                             title: `${topic.slice(0, 36)} (${variant.label})`,
                             platform,
-                            content: variant.text
+                            content: variant.text,
                           })
                         }
                       >
@@ -241,7 +270,7 @@ export default function AiCopyGenerator({ onScheduleFromAi, onSaveDraftFromAi, o
                           onScheduleFromAi({
                             title: `${topic.slice(0, 36)} (${variant.label})`,
                             platform,
-                            content: variant.text
+                            content: variant.text,
                           })
                         }
                       >

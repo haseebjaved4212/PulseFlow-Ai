@@ -1,19 +1,19 @@
-import React from 'react';
-import { PLATFORMS } from '../data/seedData';
-import { formatReadableDateTime } from '../utils/dateUtils';
-import { SparklesIcon, CalendarIcon, BoltIcon } from './Icons';
+import React from "react";
+import { PLATFORMS } from "../data/seedData";
+import { formatReadableDateTime } from "../utils/dateUtils";
+import { SparklesIcon, CalendarIcon, BoltIcon } from "./Icons";
 
 export default function DashboardOverview({
   posts,
   rules,
   onNavigate,
-  onEditPost
+  onEditPost,
 }) {
   const scheduledPosts = posts
-    .filter((p) => p.status === 'scheduled')
+    .filter((p) => p.status === "scheduled")
     .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
-  const publishedCount = posts.filter((p) => p.status === 'published').length;
-  const draftCount = posts.filter((p) => p.status === 'draft').length;
+  const publishedCount = posts.filter((p) => p.status === "published").length;
+  const draftCount = posts.filter((p) => p.status === "draft").length;
   const aiCount = posts.filter((p) => p.aiGenerated).length;
   const activeRulesCount = rules.filter((r) => r.enabled).length;
 
@@ -28,20 +28,24 @@ export default function DashboardOverview({
       <section className="kpi-grid" aria-label="Key Metrics">
         <div className="kpi-card">
           <div className="kpi-top">
-            <span>Scheduled Queue</span>
+            <span>Scheduled</span>
             <CalendarIcon size={16} />
           </div>
           <div className="kpi-value">{scheduledPosts.length}</div>
-          <div className="kpi-meta">{draftCount} drafts waiting review</div>
+          <div className="kpi-meta">
+            {draftCount} {draftCount === 1 ? "draft" : "drafts"} waiting review
+          </div>
         </div>
 
         <div className="kpi-card">
           <div className="kpi-top">
-            <span>Published Posts</span>
-            <span className="badge badge-published">Live</span>
+            <span>Published</span>
           </div>
           <div className="kpi-value">{publishedCount}</div>
-          <div className="kpi-meta">Across {Object.keys(PLATFORMS).length} channels</div>
+          <div className="kpi-meta">
+            {platformBreakdown.filter((item) => item.count > 0).length} of{" "}
+            {Object.keys(PLATFORMS).length} channels in use
+          </div>
         </div>
 
         <div className="kpi-card">
@@ -50,9 +54,13 @@ export default function DashboardOverview({
             <SparklesIcon size={16} />
           </div>
           <div className="kpi-value">
-            {posts.length ? `${Math.round((aiCount / posts.length) * 100)}%` : '0%'}
+            {posts.length
+              ? `${Math.round((aiCount / posts.length) * 100)}%`
+              : "0%"}
           </div>
-          <div className="kpi-meta">{aiCount} of {posts.length} posts AI-generated</div>
+          <div className="kpi-meta">
+            {aiCount} of {posts.length} posts AI-generated
+          </div>
         </div>
 
         <div className="kpi-card">
@@ -74,12 +82,14 @@ export default function DashboardOverview({
           <div className="card-header">
             <div>
               <h2 className="card-title">Upcoming Scheduled Posts</h2>
-              <p className="card-subtitle">Next posts queued for automatic publishing</p>
+              <p className="card-subtitle">
+                Next posts queued for automatic publishing
+              </p>
             </div>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => onNavigate('calendar')}
+              onClick={() => onNavigate("calendar")}
             >
               Open Calendar
             </button>
@@ -87,48 +97,51 @@ export default function DashboardOverview({
 
           {scheduledPosts.length === 0 ? (
             <div className="empty-state">
-              No scheduled posts yet. Generate copy with AI or create a new post.
+              No scheduled posts yet. Generate copy with AI or create a new
+              post.
             </div>
           ) : (
-            <div className="variant-list">
-              {scheduledPosts.slice(0, 4).map((post) => {
+            <div className="publishing-record-list">
+              {scheduledPosts.slice(0, 5).map((post) => {
                 const platform = PLATFORMS[post.platform] || PLATFORMS.linkedin;
                 return (
-                  <div
+                  <button
                     key={post.id}
-                    className="variant-card"
-                    style={{ padding: '14px', cursor: 'pointer' }}
+                    type="button"
+                    className="publishing-record"
                     onClick={() => onEditPost(post)}
                   >
-                    <div className="variant-header" style={{ marginBottom: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="platform-pill">
-                          <span
-                            className="platform-dot"
-                            style={{ background: platform.color }}
-                          />
-                          {platform.label}
-                        </span>
-                        <strong style={{ fontSize: '0.9rem' }}>{post.title}</strong>
-                      </div>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        {formatReadableDateTime(post.scheduledAt)}
+                    <span
+                      className="publishing-platform-mark"
+                      style={{ background: platform.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="publishing-record-main">
+                      <strong>{post.title}</strong>
+                      <span className="publishing-record-excerpt">
+                        {post.content}
                       </span>
-                    </div>
-                    <p className="queue-excerpt">{post.content}</p>
-                  </div>
+                    </span>
+                    <span className="publishing-record-meta">
+                      <span>{platform.label}</span>
+                      <time>{formatReadableDateTime(post.scheduledAt)}</time>
+                    </span>
+                    <span className="badge badge-scheduled">Scheduled</span>
+                  </button>
                 );
               })}
             </div>
           )}
         </section>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <section className="card">
             <div className="card-header">
               <div>
                 <h2 className="card-title">Channel Distribution</h2>
-                <p className="card-subtitle">Posts across connected social networks</p>
+                <p className="card-subtitle">
+                  Posts across connected social networks
+                </p>
               </div>
             </div>
             <div className="bar-list">
@@ -151,35 +164,40 @@ export default function DashboardOverview({
             </div>
           </section>
 
-          <section className="card">
+          <section className="card automation-summary">
             <div className="card-header">
               <div>
-                <h2 className="card-title">Quick Launch</h2>
-                <p className="card-subtitle">Jump straight into core workflows</p>
+                <h2 className="card-title">Automation Activity</h2>
+                <p className="card-subtitle">
+                  Current rules and execution volume
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => onNavigate("automation")}
+              >
+                Manage
+              </button>
+            </div>
+            <div className="automation-summary-grid">
+              <div>
+                <span className="automation-summary-value">
+                  {activeRulesCount}
+                </span>
+                <span className="automation-summary-label">Active rules</span>
+              </div>
+              <div>
+                <span className="automation-summary-value">
+                  {rules.reduce((sum, rule) => sum + rule.runs, 0)}
+                </span>
+                <span className="automation-summary-label">Recorded runs</span>
               </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => onNavigate('ai-generator')}
-              >
-                <SparklesIcon size={16} />
-                <span>Generate AI Social Copy</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => onNavigate('queue')}
-              >
-                Manage Scheduled Queue
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => onNavigate('automation')}
-              >
-                Configure Automation Rules
+            <div className="review-status-row">
+              <span>{draftCount} drafts</span>
+              <button type="button" onClick={() => onNavigate("queue")}>
+                Review queue
               </button>
             </div>
           </section>

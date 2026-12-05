@@ -1,55 +1,62 @@
-import React, { useEffect, useState } from 'react';
-import Sidebar from './components/Sidebar';
-import Header from './components/Header';
-import DashboardOverview from './components/DashboardOverview';
-import AiCopyGenerator from './components/AiCopyGenerator';
-import PublishingCalendar from './components/PublishingCalendar';
-import QueueManager from './components/QueueManager';
-import AutomationPanel from './components/AutomationPanel';
-import PostModal from './components/PostModal';
-import Toast from './components/Toast';
-import { useLocalStorage } from './hooks/useLocalStorage';
+import React, { useEffect, useState } from "react";
+import Sidebar from "./components/Sidebar";
+import Header from "./components/Header";
+import DashboardOverview from "./components/DashboardOverview";
+import AiCopyGenerator from "./components/AiCopyGenerator";
+import PublishingCalendar from "./components/PublishingCalendar";
+import QueueManager from "./components/QueueManager";
+import AutomationPanel from "./components/AutomationPanel";
+import PostModal from "./components/PostModal";
+import Toast from "./components/Toast";
+import { useLocalStorage } from "./hooks/useLocalStorage";
 import {
   INITIAL_POSTS,
   INITIAL_AUTOMATION_RULES,
-  PLATFORMS
-} from './data/seedData';
-import { defaultScheduleForDate, getTimeFromISO, toDateKey } from './utils/dateUtils';
+  PLATFORMS,
+} from "./data/seedData";
+import {
+  defaultScheduleForDate,
+  getTimeFromISO,
+  toDateKey,
+} from "./utils/dateUtils";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [theme, setTheme] = useLocalStorage('pulseflow_theme', 'light');
-  const [posts, setPosts] = useLocalStorage('pulseflow_posts_v1', INITIAL_POSTS);
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [theme, setTheme] = useLocalStorage("pulseflow_theme", "light");
+  const [posts, setPosts] = useLocalStorage(
+    "pulseflow_posts_v1",
+    INITIAL_POSTS,
+  );
   const [rules, setRules] = useLocalStorage(
-    'pulseflow_rules_v1',
-    INITIAL_AUTOMATION_RULES
+    "pulseflow_rules_v1",
+    INITIAL_AUTOMATION_RULES,
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
-  const [toastMsg, setToastMsg] = useState('');
+  const [toastMsg, setToastMsg] = useState("");
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
   const showToast = (msg) => {
     setToastMsg(msg);
     window.clearTimeout(window.__pulseflowToastTimer);
     window.__pulseflowToastTimer = window.setTimeout(() => {
-      setToastMsg('');
+      setToastMsg("");
     }, 3000);
   };
 
   const openNewPostModal = (dateKey) => {
     const targetDate = dateKey || toDateKey(new Date());
     setEditingPost({
-      title: '',
-      platform: 'linkedin',
-      status: 'scheduled',
-      scheduledAt: defaultScheduleForDate(targetDate, '10:00'),
-      content: '',
-      aiGenerated: false
+      title: "",
+      platform: "linkedin",
+      status: "scheduled",
+      scheduledAt: defaultScheduleForDate(targetDate, "10:00"),
+      content: "",
+      aiGenerated: false,
     });
     setModalOpen(true);
   };
@@ -69,14 +76,14 @@ export default function App() {
     });
     setModalOpen(false);
     setEditingPost(null);
-    showToast('Post saved to publishing queue.');
+    showToast("Post saved to publishing queue.");
   };
 
   const handleDeletePost = (postId) => {
     setPosts((prev) => prev.filter((p) => p.id !== postId));
     setModalOpen(false);
     setEditingPost(null);
-    showToast('Post removed from queue.');
+    showToast("Post removed from queue.");
   };
 
   const handleDuplicatePost = (post) => {
@@ -84,21 +91,25 @@ export default function App() {
       ...post,
       id: `post-${Date.now()}`,
       title: `${post.title} (Copy)`,
-      status: 'draft'
+      status: "draft",
     };
     setPosts((prev) => [cloned, ...prev]);
-    showToast('Post duplicated as a draft.');
+    showToast("Post duplicated as a draft.");
   };
 
   const handlePublishNow = (postId) => {
     setPosts((prev) =>
       prev.map((p) =>
         p.id === postId
-          ? { ...p, status: 'published', scheduledAt: new Date().toISOString().slice(0, 16) }
-          : p
-      )
+          ? {
+              ...p,
+              status: "published",
+              scheduledAt: new Date().toISOString().slice(0, 16),
+            }
+          : p,
+      ),
     );
-    showToast('Post published immediately.');
+    showToast("Post published immediately.");
   };
 
   const handleReschedulePost = (postId, newDateKey) => {
@@ -107,26 +118,26 @@ export default function App() {
         if (p.id !== postId) return p;
         const time = getTimeFromISO(p.scheduledAt);
         return { ...p, scheduledAt: `${newDateKey}T${time}` };
-      })
+      }),
     );
     showToast(`Post rescheduled to ${newDateKey}.`);
   };
 
   const handleScheduleFromAi = ({ title, platform, content }) => {
-    const smartTimeRule = rules.find((r) => r.id === 'rule-1' && r.enabled);
+    const smartTimeRule = rules.find((r) => r.id === "rule-1" && r.enabled);
     const recommendedTime = smartTimeRule
-      ? PLATFORMS[platform]?.recommendedTime || '10:00'
-      : '10:00';
+      ? PLATFORMS[platform]?.recommendedTime || "10:00"
+      : "10:00";
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
 
     setEditingPost({
       title,
       platform,
-      status: 'scheduled',
+      status: "scheduled",
       scheduledAt: defaultScheduleForDate(toDateKey(tomorrow), recommendedTime),
       content,
-      aiGenerated: true
+      aiGenerated: true,
     });
     setModalOpen(true);
   };
@@ -138,33 +149,35 @@ export default function App() {
       id: `post-${Date.now()}`,
       title,
       platform,
-      status: 'draft',
-      scheduledAt: defaultScheduleForDate(toDateKey(tomorrow), '10:00'),
+      status: "draft",
+      scheduledAt: defaultScheduleForDate(toDateKey(tomorrow), "10:00"),
       content,
-      aiGenerated: true
+      aiGenerated: true,
     };
     setPosts((prev) => [draftPost, ...prev]);
-    showToast('AI draft saved to your queue.');
+    showToast("AI draft saved to your queue.");
   };
 
   const handleToggleRule = (ruleId) => {
     setRules((prev) =>
-      prev.map((r) => (r.id === ruleId ? { ...r, enabled: !r.enabled } : r))
+      prev.map((r) => (r.id === ruleId ? { ...r, enabled: !r.enabled } : r)),
     );
-    showToast('Automation rule updated.');
+    showToast("Automation rule updated.");
   };
 
   const handleRunRuleNow = (ruleId) => {
     setRules((prev) =>
-      prev.map((r) => (r.id === ruleId ? { ...r, runs: r.runs + 1 } : r))
+      prev.map((r) => (r.id === ruleId ? { ...r, runs: r.runs + 1 } : r)),
     );
-    showToast('Automation rule executed successfully.');
+    showToast("Automation rule executed successfully.");
   };
 
   const counts = {
-    total: posts.length,
-    scheduled: posts.filter((p) => p.status === 'scheduled').length,
-    activeRules: rules.filter((r) => r.enabled).length
+    scheduled: posts.filter((p) => p.status === "scheduled").length,
+    queue: posts.filter((p) => p.status === "scheduled" || p.status === "draft")
+      .length,
+    draft: posts.filter((p) => p.status === "draft").length,
+    activeRules: rules.filter((r) => r.enabled).length,
   };
 
   return (
@@ -181,13 +194,13 @@ export default function App() {
         <Header
           activeTab={activeTab}
           theme={theme}
-          onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
           onNewPost={() => openNewPostModal()}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
         <main className="page-content">
-          {activeTab === 'dashboard' && (
+          {activeTab === "dashboard" && (
             <DashboardOverview
               posts={posts}
               rules={rules}
@@ -196,7 +209,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'ai-generator' && (
+          {activeTab === "ai-generator" && (
             <AiCopyGenerator
               onScheduleFromAi={handleScheduleFromAi}
               onSaveDraftFromAi={handleSaveDraftFromAi}
@@ -204,7 +217,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'calendar' && (
+          {activeTab === "calendar" && (
             <PublishingCalendar
               posts={posts}
               onSelectDateToCreate={(dateKey) => openNewPostModal(dateKey)}
@@ -213,7 +226,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'queue' && (
+          {activeTab === "queue" && (
             <QueueManager
               posts={posts}
               onEditPost={openEditPostModal}
@@ -224,7 +237,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'automation' && (
+          {activeTab === "automation" && (
             <AutomationPanel
               rules={rules}
               onToggleRule={handleToggleRule}
