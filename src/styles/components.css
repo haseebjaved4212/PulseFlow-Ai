@@ -1278,6 +1278,10 @@ textarea:focus-visible {
   .queue-table {
     min-width: 760px;
   }
+
+  .publishing-record {
+    grid-template-columns: 4px minmax(0, 1fr) 150px 76px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -1296,6 +1300,30 @@ textarea:focus-visible {
 
   .kpi-card {
     min-height: 112px;
+  }
+
+  .publishing-record {
+    grid-template-columns: 4px minmax(0, 1fr) 76px;
+    min-height: 64px;
+  }
+
+  .publishing-record-meta {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  .publishing-record-meta > span {
+    display: none;
+  }
+
+  .publishing-record > .badge {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+
+  .ai-engine-state {
+    max-width: 180px;
   }
 
   .dashboard-grid,
