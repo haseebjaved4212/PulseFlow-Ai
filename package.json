@@ -5,9 +5,13 @@
   "description": "AI-powered social media automation platform with AI copy generation, visual weekly/monthly publishing calendar, scheduled posts queue management, and workflow automation.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "tsx server.ts",
+    "start": "tsx server.ts",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "tsc --noEmit",
+    "lint:rules": "eslint firestore.rules",
+    "test": "tsx --test tests/unit/*.test.ts tests/integration/*.test.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

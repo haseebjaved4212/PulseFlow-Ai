@@ -1,0 +1,491 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 200));
+    }
+
+    function isValidPlatform(val) {
+      return val is string && val in ['linkedin', 'instagram', 'facebook', 'x'];
+    }
+
+    function isValidPostStatus(val) {
+      return val is string && val in [
+        'draft',
+        'pending_review',
+        'scheduled',
+        'publishing',
+        'published',
+        'failed',
+        'cancelled'
+      ];
+    }
+
+    function isValidJobStatus(val) {
+      return val is string && val in [
+        'queued',
+        'processing',
+        'completed',
+        'retrying',
+        'failed',
+        'cancelled'
+      ];
+    }
+
+    function isValidRuleType(val) {
+      return val is string && val in [
+        'content_repurposing',
+        'ai_hashtags',
+        'queue_assistant',
+        'best_time_assistant'
+      ];
+    }
+
+    function isValidActivityType(val) {
+      return val is string && val in [
+        'post_created',
+        'ai_generated',
+        'post_scheduled',
+        'post_edited',
+        'post_published',
+        'publishing_failed',
+        'automation_executed',
+        'brand_updated',
+        'template_saved'
+      ];
+    }
+
+    // Pillar 2: Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+          'userId', 'email', 'displayName', 'photoURL',
+          'timezone', 'theme', 'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'email', 'displayName', 'photoURL',
+          'timezone', 'theme', 'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == uid
+        && isValidId(data.userId)
+        && isBoundedString(data.email, 3, 254)
+        && isBoundedString(data.displayName, 0, 120)
+        && isBoundedString(data.photoURL, 0, 500)
+        && isBoundedString(data.timezone, 1, 64)
+        && data.theme is string && data.theme in ['dark', 'light']
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'userId', 'title', 'content', 'platform', 'status',
+          'scheduledAt', 'timezone', 'hashtags', 'mediaUrls',
+          'aiGenerated', 'publishMode', 'externalPostId',
+          'errorMessage', 'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'content', 'platform', 'status',
+          'scheduledAt', 'timezone', 'hashtags', 'mediaUrls',
+          'aiGenerated', 'publishMode', 'externalPostId',
+          'errorMessage', 'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isBoundedString(data.title, 1, 160)
+        && isBoundedString(data.content, 1, 63206)
+        && isValidPlatform(data.platform)
+        && isValidPostStatus(data.status)
+        && isBoundedString(data.scheduledAt, 0, 40)
+        && isBoundedString(data.timezone, 1, 64)
+        && isBoundedStringList(data.hashtags, 30)
+        && isBoundedStringList(data.mediaUrls, 10)
+        && data.aiGenerated is bool
+        && data.publishMode is string && data.publishMode in ['none', 'demo', 'live']
+        && isBoundedString(data.externalPostId, 0, 200)
+        && isBoundedString(data.errorMessage, 0, 500)
+        && isBoundedString(data.publishedAt, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduledJob(data) {
+      return data.keys().hasAll([
+          'userId', 'postId', 'idempotencyKey', 'platform', 'scheduledFor',
+          'status', 'attempts', 'maxAttempts', 'nextRetryAt',
+          'lastError', 'resultMode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'postId', 'idempotencyKey', 'platform', 'scheduledFor',
+          'status', 'attempts', 'maxAttempts', 'nextRetryAt',
+          'lastError', 'resultMode', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidId(data.postId)
+        && isBoundedString(data.idempotencyKey, 1, 160)
+        && isValidPlatform(data.platform)
+        && isBoundedString(data.scheduledFor, 1, 40)
+        && isValidJobStatus(data.status)
+        && data.attempts is int && data.attempts >= 0 && data.attempts <= 10
+        && data.maxAttempts is int && data.maxAttempts >= 1 && data.maxAttempts <= 10
+        && isBoundedString(data.nextRetryAt, 0, 40)
+        && isBoundedString(data.lastError, 0, 500)
+        && data.resultMode is string && data.resultMode in ['none', 'demo', 'live']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationRule(data) {
+      return data.keys().hasAll([
+          'userId', 'type', 'name', 'description', 'trigger', 'action',
+          'enabled', 'configSummary', 'targetPlatforms', 'preferredHour',
+          'runs', 'lastExecutedAt', 'lastError', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'type', 'name', 'description', 'trigger', 'action',
+          'enabled', 'configSummary', 'targetPlatforms', 'preferredHour',
+          'runs', 'lastExecutedAt', 'lastError', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidRuleType(data.type)
+        && isBoundedString(data.name, 1, 120)
+        && isBoundedString(data.description, 1, 400)
+        && isBoundedString(data.trigger, 1, 120)
+        && isBoundedString(data.action, 1, 120)
+        && data.enabled is bool
+        && isBoundedString(data.configSummary, 0, 300)
+        && isBoundedStringList(data.targetPlatforms, 4)
+        && isBoundedString(data.preferredHour, 0, 10)
+        && data.runs is int && data.runs >= 0 && data.runs <= 100000
+        && isBoundedString(data.lastExecutedAt, 0, 40)
+        && isBoundedString(data.lastError, 0, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationLog(data) {
+      return data.keys().hasAll([
+          'userId', 'ruleId', 'ruleName', 'ruleType', 'idempotencyKey',
+          'status', 'summary', 'itemsAffected', 'errorMessage', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'ruleId', 'ruleName', 'ruleType', 'idempotencyKey',
+          'status', 'summary', 'itemsAffected', 'errorMessage', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidId(data.ruleId)
+        && isBoundedString(data.ruleName, 1, 120)
+        && isValidRuleType(data.ruleType)
+        && isBoundedString(data.idempotencyKey, 1, 160)
+        && data.status is string && data.status in ['success', 'failed', 'skipped']
+        && isBoundedString(data.summary, 1, 500)
+        && data.itemsAffected is int && data.itemsAffected >= 0 && data.itemsAffected <= 100
+        && isBoundedString(data.errorMessage, 0, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'userId', 'eventType', 'title', 'detail', 'platform', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'eventType', 'title', 'detail', 'platform', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isValidActivityType(data.eventType)
+        && isBoundedString(data.title, 1, 160)
+        && isBoundedString(data.detail, 0, 400)
+        && data.platform is string && data.platform in ['linkedin', 'instagram', 'facebook', 'x', 'system']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBrandSettings(data, uid) {
+      return data.keys().hasAll([
+          'userId', 'brandName', 'brandDescription', 'targetAudience',
+          'preferredTone', 'writingGuidelines', 'preferredLanguage',
+          'brandKeywords', 'restrictedPhrases', 'defaultHashtags',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'brandName', 'brandDescription', 'targetAudience',
+          'preferredTone', 'writingGuidelines', 'preferredLanguage',
+          'brandKeywords', 'restrictedPhrases', 'defaultHashtags',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == uid
+        && isValidId(data.userId)
+        && isBoundedString(data.brandName, 0, 120)
+        && isBoundedString(data.brandDescription, 0, 1000)
+        && isBoundedString(data.targetAudience, 0, 300)
+        && isBoundedString(data.preferredTone, 0, 60)
+        && isBoundedString(data.writingGuidelines, 0, 1500)
+        && isBoundedString(data.preferredLanguage, 0, 40)
+        && isBoundedStringList(data.brandKeywords, 25)
+        && isBoundedStringList(data.restrictedPhrases, 25)
+        && isBoundedStringList(data.defaultHashtags, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentTemplate(data) {
+      return data.keys().hasAll([
+          'userId', 'name', 'category', 'platform', 'tone',
+          'topicTemplate', 'descriptionTemplate', 'ctaPreference',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'category', 'platform', 'tone',
+          'topicTemplate', 'descriptionTemplate', 'ctaPreference',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && isBoundedString(data.name, 1, 120)
+        && isBoundedString(data.category, 1, 60)
+        && isValidPlatform(data.platform)
+        && isBoundedString(data.tone, 1, 60)
+        && isBoundedString(data.topicTemplate, 1, 500)
+        && isBoundedString(data.descriptionTemplate, 0, 1000)
+        && isBoundedString(data.ctaPreference, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: /users/{userId} (PII strictly owner-only; list prohibited)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'timezone', 'theme', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'timezone', 'theme', 'seeded', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // Collection 2: /posts/{postId}
+    match /posts/{postId} {
+      allow get: if isVerifiedUser() && isValidId(postId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'published'
+        && (
+          // Action: Edit content & scheduling metadata
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'platform', 'status', 'scheduledAt',
+            'timezone', 'hashtags', 'mediaUrls', 'errorMessage', 'updatedAt'
+          ])
+          // Action: Publish transition (demo or live)
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'publishMode', 'externalPostId', 'publishedAt', 'errorMessage', 'updatedAt'
+          ])
+          // Action: Cancel or retry status transition
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'scheduledAt', 'errorMessage', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(postId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 3: /scheduledJobs/{jobId}
+    match /scheduledJobs/{jobId} {
+      allow get: if isVerifiedUser() && isValidId(jobId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidScheduledJob(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/posts/$(incoming().postId))
+        && getAfter(/databases/$(database)/documents/posts/$(incoming().postId)).data.userId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidScheduledJob(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().postId == existing().postId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'completed'
+        && (
+          // Action: Reschedule or cancel job
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'scheduledFor', 'status', 'idempotencyKey', 'lastError', 'updatedAt'
+          ])
+          // Action: Record execution / retry / completion outcome
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'attempts', 'nextRetryAt', 'lastError', 'resultMode', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(jobId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 4: /automations/{ruleId}
+    match /automations/{ruleId} {
+      allow get: if isVerifiedUser() && isValidId(ruleId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidAutomationRule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidAutomationRule(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().type == existing().type
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle enabled state
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+          // Action: Update configuration
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'trigger', 'action', 'enabled',
+            'configSummary', 'targetPlatforms', 'preferredHour', 'updatedAt'
+          ])
+          // Action: Record execution stats
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'runs', 'lastExecutedAt', 'lastError', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(ruleId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 5: /automationLogs/{logId} (Immutable append-only)
+    match /automationLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidAutomationLog(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/automations/$(incoming().ruleId))
+        && getAfter(/databases/$(database)/documents/automations/$(incoming().ruleId)).data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(logId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 6: /activityLogs/{logId} (Immutable append-only)
+    match /activityLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(logId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 7: /brandSettings/{userId}
+    match /brandSettings/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidBrandSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidBrandSettings(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'brandDescription', 'targetAudience',
+          'preferredTone', 'writingGuidelines', 'preferredLanguage',
+          'brandKeywords', 'restrictedPhrases', 'defaultHashtags', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Collection 8: /templates/{templateId}
+    match /templates/{templateId} {
+      allow get: if isVerifiedUser() && isValidId(templateId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(templateId)
+        && isValidContentTemplate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(templateId)
+        && isValidContentTemplate(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'platform', 'tone',
+          'topicTemplate', 'descriptionTemplate', 'ctaPreference', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(templateId) && existing().userId == request.auth.uid;
+    }
+  }
+}

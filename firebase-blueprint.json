@@ -1,0 +1,598 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, workspace preferences, and one-time onboarding seed state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Owner email address (PII, strictly owner-only)."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name shown in workspace profile."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL from Google Auth."
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Configured IANA timezone identifier."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "description": "UI color theme preference."
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Sentinel flag ensuring starter workspace data is initialized at most once."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["userId", "email", "displayName", "photoURL", "timezone", "theme", "seeded", "createdAt", "updatedAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Social media post across its full lifecycle from draft to scheduled, published, failed, or cancelled.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63206
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["linkedin", "instagram", "facebook", "x"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "pending_review", "scheduled", "publishing", "published", "failed", "cancelled"]
+        },
+        "scheduledAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Up to 30 hashtags."
+        },
+        "mediaUrls": {
+          "type": "array",
+          "description": "Up to 10 media reference URLs."
+        },
+        "aiGenerated": {
+          "type": "boolean"
+        },
+        "publishMode": {
+          "type": "string",
+          "enum": ["none", "demo", "live"]
+        },
+        "externalPostId": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "publishedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "content",
+        "platform",
+        "status",
+        "scheduledAt",
+        "timezone",
+        "hashtags",
+        "mediaUrls",
+        "aiGenerated",
+        "publishMode",
+        "externalPostId",
+        "errorMessage",
+        "publishedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduledJob": {
+      "title": "ScheduledJob",
+      "description": "Idempotent scheduled publishing job linked to a post.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["linkedin", "instagram", "facebook", "x"]
+        },
+        "scheduledFor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "processing", "completed", "retrying", "failed", "cancelled"]
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "maxAttempts": {
+          "type": "number"
+        },
+        "nextRetryAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastError": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "resultMode": {
+          "type": "string",
+          "enum": ["none", "demo", "live"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "postId",
+        "idempotencyKey",
+        "platform",
+        "scheduledFor",
+        "status",
+        "attempts",
+        "maxAttempts",
+        "nextRetryAt",
+        "lastError",
+        "resultMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutomationRule": {
+      "title": "AutomationRule",
+      "description": "Configurable automation rule for content repurposing, hashtags, queue assistance, and best-time scheduling.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["content_repurposing", "ai_hashtags", "queue_assistant", "best_time_assistant"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "configSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "targetPlatforms": {
+          "type": "array",
+          "description": "Up to 4 target social platforms."
+        },
+        "preferredHour": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "runs": {
+          "type": "number"
+        },
+        "lastExecutedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastError": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "name",
+        "description",
+        "trigger",
+        "action",
+        "enabled",
+        "configSummary",
+        "targetPlatforms",
+        "preferredHour",
+        "runs",
+        "lastExecutedAt",
+        "lastError",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutomationExecutionLog": {
+      "title": "AutomationExecutionLog",
+      "description": "Immutable append-only execution log for automation runs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ruleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ruleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ruleType": {
+          "type": "string",
+          "enum": ["content_repurposing", "ai_hashtags", "queue_assistant", "best_time_assistant"]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["success", "failed", "skipped"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "itemsAffected": {
+          "type": "number"
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "ruleId",
+        "ruleName",
+        "ruleType",
+        "idempotencyKey",
+        "status",
+        "summary",
+        "itemsAffected",
+        "errorMessage",
+        "createdAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable workspace audit log entry for dashboard activity feed and AI usage analytics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "post_created",
+            "ai_generated",
+            "post_scheduled",
+            "post_edited",
+            "post_published",
+            "publishing_failed",
+            "automation_executed",
+            "brand_updated",
+            "template_saved"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["linkedin", "instagram", "facebook", "x", "system"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "eventType", "title", "detail", "platform", "createdAt"]
+    },
+    "BrandSettings": {
+      "title": "BrandSettings",
+      "description": "Per-user brand voice configuration injected into Gemini copy prompts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brandName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "brandDescription": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "preferredTone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "writingGuidelines": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "brandKeywords": {
+          "type": "array",
+          "description": "Up to 25 keywords."
+        },
+        "restrictedPhrases": {
+          "type": "array",
+          "description": "Up to 25 restricted phrases."
+        },
+        "defaultHashtags": {
+          "type": "array",
+          "description": "Up to 20 default hashtags."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "brandName",
+        "brandDescription",
+        "targetAudience",
+        "preferredTone",
+        "writingGuidelines",
+        "preferredLanguage",
+        "brandKeywords",
+        "restrictedPhrases",
+        "defaultHashtags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentTemplate": {
+      "title": "ContentTemplate",
+      "description": "Reusable social media prompt and post template.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["linkedin", "instagram", "facebook", "x"]
+        },
+        "tone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "topicTemplate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "descriptionTemplate": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "ctaPreference": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "platform",
+        "tone",
+        "topicTemplate",
+        "descriptionTemplate",
+        "ctaPreference",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private per-user profile and workspace preferences."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "User-owned social media posts across all lifecycle statuses."
+    },
+    "/scheduledJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/ScheduledJob" },
+      "description": "Persistent scheduled publishing jobs linked to user-owned posts."
+    },
+    "/automations/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutomationRule" },
+      "description": "User-configured automation rules."
+    },
+    "/automationLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AutomationExecutionLog" },
+      "description": "Immutable execution history logs for automation runs."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable workspace activity feed and AI usage audit trail."
+    },
+    "/brandSettings/{userId}": {
+      "schema": { "$ref": "#/entities/BrandSettings" },
+      "description": "Per-user brand voice configuration keyed by Firebase UID."
+    },
+    "/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/ContentTemplate" },
+      "description": "User-owned reusable content prompt templates."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "PulseFlow AI",
+  "description": "AI-powered social media automation platform with Gemini copy studio, weekly and monthly publishing calendar, scheduled queue management, automation engine, and operational analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
