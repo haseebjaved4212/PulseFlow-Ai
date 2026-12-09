@@ -97,9 +97,16 @@ export default function Sidebar({
         }`}
       >
         <div className="h-16 px-5 border-b border-slate-200 dark:border-[#222631] flex items-center justify-between">
-          <span className="font-display text-base font-semibold tracking-tight text-slate-900 dark:text-[#F4F4F6] whitespace-nowrap">
-            PulseFlow AI
-          </span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/assets/aistudio/image_92636057.png"
+              alt="PulseFlow AI logo"
+              className="w-6 h-6 rounded-md object-cover border border-slate-200 dark:border-[#222631] shrink-0"
+            />
+            <span className="font-display text-base font-semibold tracking-tight text-slate-900 dark:text-[#F4F4F6] whitespace-nowrap">
+              PulseFlow AI
+            </span>
+          </div>
           <button
             type="button"
             onClick={onCloseMobile}

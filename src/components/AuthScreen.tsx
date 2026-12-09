@@ -27,9 +27,16 @@ export default function AuthScreen() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#09090B] text-slate-900 dark:text-[#F4F4F6]">
       <header className="h-16 px-6 lg:px-10 border-b border-slate-200 dark:border-[#222631] flex items-center justify-between">
-        <span className="font-display text-base font-semibold tracking-tight whitespace-nowrap shrink-0">
-          PulseFlow AI
-        </span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <img
+            src="/assets/aistudio/image_92636057.png"
+            alt="PulseFlow AI logo"
+            className="w-7 h-7 rounded-md object-cover border border-slate-200 dark:border-[#222631]"
+          />
+          <span className="font-display text-base font-semibold tracking-tight whitespace-nowrap">
+            PulseFlow AI
+          </span>
+        </div>
         <button
           type="button"
           onClick={() => void toggleTheme()}
@@ -41,61 +48,68 @@ export default function AuthScreen() {
         </button>
       </header>
 
-      <main className="flex-1 grid lg:grid-cols-12 max-w-6xl w-full mx-auto px-6 lg:px-10 py-12 lg:py-20 gap-12 items-center">
-        <section className="lg:col-span-7 space-y-8">
+      <main className="flex-1 grid lg:grid-cols-12 max-w-6xl w-full mx-auto px-6 lg:px-10 py-12 lg:py-16 gap-12 items-center">
+        <section className="lg:col-span-7 space-y-7">
           <div className="space-y-4">
             <p className="text-xs font-medium tracking-wide text-indigo-600 dark:text-indigo-400">
-              Social Media Operations &amp; Automation
+              Your Complete Social Media Automation Platform
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.12] max-w-xl">
-              Plan, generate, and schedule social content from one reliable workspace.
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight leading-[1.12] max-w-xl">
+              PulseFlow AI: Create smarter. Schedule better. Grow consistently.
             </h1>
-            <p className="text-base text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-              PulseFlow AI combines server-side Gemini copy generation, an interactive weekly and monthly publishing calendar, an idempotent scheduling queue, and configurable workflow automations backed by user-isolated Cloud Firestore storage.
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
+              PulseFlow AI is an AI-powered social media management and automation platform designed to simplify how creators, businesses, and marketing teams plan, create, schedule, and manage their social media content.
+            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
+              It combines intelligent content generation with a centralized publishing workspace, allowing users to generate platform-specific content using Gemini AI, organize posts through an interactive publishing calendar, manage scheduled queues, and automate repetitive content workflows—complete with brand voice customization, reusable templates, and operational analytics.
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 dark:border-[#222631]">
-            <div className="space-y-1.5">
+          <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5 pt-5 border-t border-slate-200 dark:border-[#222631]">
+            <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
-                <span>Gemini Copy Studio</span>
+                <span>AI Content Studio</span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Generate three distinct, character-checked post variations aligned with your saved brand voice.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Generate multiple platform-tailored content variations using Gemini AI with brand voice and reusable templates.
               </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Calendar className="w-4 h-4 text-indigo-500 shrink-0" />
-                <span>Visual Publishing Calendar</span>
+                <span>Smart Scheduling</span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Switch between weekly and monthly timelines with drag-and-drop rescheduling and conflict checks.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Plan and organize content for LinkedIn, Instagram, Facebook, and X through interactive weekly and monthly calendars.
               </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Layers className="w-4 h-4 text-indigo-500 shrink-0" />
-                <span>Persistent Post Queue</span>
+                <span>Publishing Queue &amp; Analytics</span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Filter across seven lifecycle states, export CSV reports, and track server-side scheduled jobs.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Create, edit, filter, and manage posts from one place while monitoring publishing and automation activity.
               </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <Workflow className="w-4 h-4 text-indigo-500 shrink-0" />
-                <span>Transparent Automation</span>
+                <span>Automation Engine &amp; Security</span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Repurpose posts, enrich hashtags, and audit execution logs with honest platform adapter states.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Automate content repurposing, hashtag suggestions, and queue assistance in a secure Firebase workspace.
               </p>
             </div>
           </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-500 pt-2">
+            Built with React, Node.js, Express, Firebase Authentication, Cloud Firestore, and Google Gemini API.
+          </p>
         </section>
 
         <section className="lg:col-span-5">

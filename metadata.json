@@ -1,6 +1,6 @@
 {
   "name": "PulseFlow AI",
-  "description": "AI-powered social media automation platform with Gemini copy studio, weekly and monthly publishing calendar, scheduled queue management, automation engine, and operational analytics.",
+  "description": "PulseFlow AI — Your Complete Social Media Automation Platform. An AI-powered social media management and automation platform designed to simplify how creators, businesses, and marketing teams plan, create, schedule, and manage their social media content with Gemini AI, interactive publishing calendars, scheduled queues, automation rules, brand voice management, and operational analytics. Create smarter. Schedule better. Grow consistently.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
