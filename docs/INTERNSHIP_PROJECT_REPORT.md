@@ -1,10 +1,8 @@
 # Internship Project Report: PulseFlow AI — Social Media Automation Platform
 
-**Intern Name:** [Intern Name]  
+**Intern Name:** Haseeb Javed   
 **Role:** Web Development Intern  
-**Organization:** [Company / Organization Name]  
-**Supervisor:** [Supervisor Name]  
-**Internship Period:** [Start Date] – [End Date]
+**Organization:** Pynexia Technologies Pvt. Ltd.  
 
 ---
 
