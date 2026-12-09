@@ -1,75 +1,70 @@
-# System Architecture — PulseFlow AI
+# System Architecture
 
-## 1. High-Level Overview
+## High-Level Topology
 
-PulseFlow AI follows a modular, component-driven Single Page Application (SPA) architecture built with React 18 and Vite. Application state is centralized in `src/App.jsx` and persisted automatically to browser `localStorage` via the custom `useLocalStorage` hook, while external HTTP communication is encapsulated inside `src/services/`.
+PulseFlow AI is structured as a single-origin full-stack Node.js + React application served on port `3000`:
 
-## 2. Component Hierarchy
+- **Express Server (`server.ts`)**:
+  - Mounts the authenticated REST API under `/api/*` (`server/routes/api.ts`).
+  - In development, mounts Vite's middleware (`vite.createServer({ middlewareMode: true })`) so frontend assets and backend endpoints share one origin with zero CORS friction.
+  - In production (`NODE_ENV=production`), serves the compiled Vite bundle from `dist/` and falls back to `dist/index.html` for SPA routing.
+  - Runs a local development scheduler worker loop every 30 seconds (`schedulerStore.processDueJobs()`), complemented by the external webhook endpoint `POST /api/scheduler/tick` for production Cloud Scheduler triggers.
+- **React + TypeScript SPA (`src/`)**:
+  - Authenticates users via Firebase Auth (`signInWithPopup` with Google Provider) in `src/context/AuthContext.tsx`.
+  - Reads and writes user-owned domain records directly against Cloud Firestore via `src/services/firestoreService.ts`, enforced by deployed server-side `firestore.rules`.
+  - Calls Express `/api/*` endpoints via `src/services/api.ts`, attaching a fresh Firebase ID token (`Authorization: Bearer <token>`) on every request.
+
+## Architectural Boundary: Firebase Starter-Tier Compatibility
+
+Server-side Firestore writes via `firebase-admin` require Google Cloud IAM service-account privileges that are unavailable on Firebase Starter Tier environments. However, Firebase ID token verification (`firebase-admin/auth`'s `verifyIdToken`) requires only `projectId` and works reliably across all environments.
+
+PulseFlow AI adopts a clean split-responsibility architecture:
+1. **Cloud Firestore (via authenticated Client SDK + `firestore.rules`)** is the primary persistent store for user profiles, posts, scheduled job mirrors, automation rules, automation logs, activity logs, brand settings, and content templates. Every query enforces `where('userId', '==', uid)` and bounded `limit(...)`, and `firestore.rules` validates ownership, schema allowlists, immutability, and server timestamps.
+2. **Express Backend (`server/`)** verifies Firebase ID tokens via `firebase-admin/auth`, holds all sensitive secrets (`GEMINI_API_KEY`, `SCHEDULER_SECRET`, optional social OAuth tokens), executes Gemini AI requests, executes social platform REST adapters, and maintains the durable atomic JSON job queue (`.data/scheduled-jobs.json`) for scheduled background execution.
+
+## Directory Structure
 
 ```text
-App (state: activeTab, theme, posts, rules, modalOpen, editingPost, toastMsg)
-├── Sidebar (navigation tabs, live queue badges, AI engine status)
-├── Header (mobile drawer trigger, page title, theme toggle, New Post CTA)
-├── Main Content Area (switches by activeTab)
-│   ├── DashboardOverview (KPI cards, upcoming schedule, channel bars, quick actions)
-│   ├── AiCopyGenerator (brief form, platform/tone selectors, 3-variant output cards)
-│   ├── PublishingCalendar (Weekly/Monthly toggle, date grid, HTML5 drag-and-drop)
-│   ├── QueueManager (search, status/platform filters, sort, CRUD actions, CSV export)
-│   └── AutomationPanel (workflow cards, toggle switches, manual run trigger)
-├── PostModal (create/edit dialog with live platform character-limit validation)
-└── Toast (accessible status notification banner)
+/
+├── server.ts                          # Express + Vite middleware + dev scheduler loop
+├── server/
+│   ├── middleware/
+│   │   ├── auth.ts                    # Firebase ID token + X-Scheduler-Secret middleware
+│   │   └── rateLimit.ts               # Sliding-window per-client rate limiter
+│   ├── services/
+│   │   └── geminiService.ts           # Official @google/genai structured copy/repurpose/hashtag service
+│   ├── integrations/
+│   │   └── platformAdapters.ts        # LinkedIn, Instagram, Facebook, X REST adapters + Demo Mode
+│   ├── jobs/
+│   │   └── schedulerStore.ts          # Atomic durable job store, idempotency, backoff retries, recovery
+│   └── routes/
+│       └── api.ts                     # Zod-validated REST API routes & centralized error handler
+├── src/
+│   ├── main.tsx                       # ErrorBoundary + AuthProvider root mount
+│   ├── App.tsx                        # Auth gate, Firestore subscriptions, scheduler sync, 8 views
+│   ├── index.css                      # Tailwind v4 + @custom-variant dark + studio typography
+│   ├── types/domain.ts                # Shared frontend/backend TypeScript domain types & constants
+│   ├── lib/firebase.ts                # Firebase SDK init using firebase-applet-config.json
+│   ├── context/AuthContext.tsx        # Google Auth, one-time workspace bootstrap, theme & timezone
+│   ├── services/
+│   │   ├── api.ts                     # Authenticated fetch client for /api/*
+│   │   └── firestoreService.ts        # Bounded Firestore subscriptions, mutations & sentinel seeding
+│   ├── utils/
+│   │   ├── dateUtils.ts               # Timezone date keys, 42-day month & 7-day week grids, conflicts
+│   │   └── postValidation.ts          # Post validation, queue filter/sort, safe CSV, real metrics
+│   └── components/                    # AuthScreen, Sidebar, Header, DashboardOverview, AiCopyGenerator,
+│                                      # PublishingCalendar, QueueManager, AutomationPanel,
+│                                      # BrandSettingsPanel, ChannelsPanel, AnalyticsPanel,
+│                                      # PostModal, ConfirmDialog, Toast, ErrorBoundary
+├── tests/
+│   ├── unit/                          # Validation, calendar/date, scheduler & Gemini helper unit tests
+│   └── integration/                   # Live ephemeral Express REST API & security middleware tests
+├── firestore.rules                    # Hardened Eight-Pillars Firestore security rules (ESLint-verified)
+└── firebase-blueprint.json            # Machine-readable Firestore schema & collection blueprint
 ```
 
-## 3. Data Models
+## UI & Design System
 
-### Post Object
-
-```json
-{
-  "id": "post-101",
-  "title": "Product Launch Teaser",
-  "platform": "linkedin",
-  "status": "scheduled",
-  "scheduledAt": "2026-12-06T09:30",
-  "content": "Post body text with hashtags...",
-  "hashtags": ["#MarketingAutomation", "#AIWorkflows"],
-  "aiGenerated": true
-}
-```
-
-- `platform`: `"linkedin" | "x" | "instagram" | "facebook"`
-- `status`: `"scheduled" | "draft" | "published" | "failed"`
-- `scheduledAt`: ISO local datetime string (`YYYY-MM-DDTHH:mm`) compatible with `<input type="datetime-local">`.
-
-### Automation Rule Object
-
-```json
-{
-  "id": "rule-1",
-  "name": "Smart Best-Time Slot Picker",
-  "description": "Automatically suggests peak engagement windows per platform.",
-  "trigger": "On new post schedule",
-  "action": "Assign platform peak hour",
-  "enabled": true,
-  "runs": 42
-}
-```
-
-## 4. Key Interaction Flows
-
-1. **AI-to-Schedule Pipeline**:
-   - User submits a brief in `AiCopyGenerator`.
-   - `generateSocialCopy()` returns 3 tailored variants.
-   - Clicking **Schedule Post** triggers `handleScheduleFromAi()` in `App.jsx`, which checks whether the `Smart Best-Time Slot Picker` rule is enabled, assigns the platform's recommended time slot, and opens `PostModal` pre-populated with the AI copy.
-2. **Drag-and-Drop Calendar Rescheduling**:
-   - Each post card in `PublishingCalendar` sets `draggable` and writes its `post.id` to `e.dataTransfer`.
-   - Dropping onto any date cell in Monthly or Weekly view invokes `onReschedulePost(postId, newDateKey)`, preserving the original publish time while updating the date portion of `scheduledAt`.
-3. **Dynamic Queue Filtering & CSV Export**:
-   - `QueueManager` derives `filteredPosts` inside `useMemo` from search query, status filter, platform filter, and sort order.
-   - `exportPostsToCSV()` RFC-4180 escapes fields and triggers a client-side CSV download.
-
-## 5. Styling Architecture
-
-- `src/styles/variables.css`: Semantic CSS custom properties for colors, surfaces, borders, shadows, and `[data-theme="dark"]` overrides.
-- `src/styles/global.css`: Box-sizing reset, typography defaults, and responsive shell breakpoints (`@media (max-width: 960px)` collapses the fixed sidebar into a slide-over drawer).
-- `src/styles/components.css`: Scoped utility and component classes for cards, forms, calendar grids, tables, modals, switches, and toast notifications.
+- **Default Theme**: Dark studio workspace (`#09090B` canvas, `#111318` elevated surfaces, `#222631` hairline borders, `#F4F4F6` primary text) with a persistent Light Mode toggle synced to `users/{uid}.theme` and `localStorage`.
+- **Typography**: `Plus Jakarta Sans` (display headings), `DM Sans` (body UI), `JetBrains Mono` with `tabular-nums` (KPI counts, character counters, timestamps, calendar cells).
+- **Accessibility**: Semantic landmarks (`<aside>`, `<header>`, `<main>`, `<section>`), keyboard-accessible dialogs (`role="dialog"`, `aria-modal="true"`), switch/tab roles, explicit `<label>` bindings, and `prefers-reduced-motion` support.
