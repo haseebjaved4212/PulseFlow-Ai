@@ -1,4 +1,4 @@
-# PulseFlow AI — Social Media Automation Platform
+# PulseFlow AI - Social Media Automation Platform
 
 PulseFlow AI is a full-stack AI-powered social media management and automation platform built with React, TypeScript, Express, Tailwind CSS, Firebase Authentication, Cloud Firestore, and the Google Gemini API (`@google/genai`).
 
