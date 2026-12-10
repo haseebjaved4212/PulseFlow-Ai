@@ -9,7 +9,10 @@ import { schedulerStore } from './server/jobs/schedulerStore';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
+const DIST_DIR = path.resolve(__dirname, 'dist');
+const DIST_INDEX = path.join(DIST_DIR, 'index.html');
 const IS_PROD = process.env.NODE_ENV === 'production';
+const USE_PROD_STATIC = IS_PROD && fs.existsSync(DIST_INDEX);
 
 async function startServer() {
   const app = express();
@@ -30,25 +33,28 @@ async function startServer() {
     }, 30_000);
   }
 
-  if (!IS_PROD) {
+  if (USE_PROD_STATIC) {
+    app.use(express.static(DIST_DIR));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) {
+        next();
+        return;
+      }
+      res.sendFile(DIST_INDEX);
+    });
+  } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa'
     });
     app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
-      app.get('*', (_req, res) => {
-        res.sendFile(path.join(distDir, 'index.html'));
-      });
-    }
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PulseFlow AI server listening on http://localhost:${PORT} (${IS_PROD ? 'production' : 'development'})`);
+    console.log(
+      `PulseFlow AI server listening on http://localhost:${PORT} (${USE_PROD_STATIC ? 'production' : 'development'})`
+    );
   });
 
   const shutdown = () => {

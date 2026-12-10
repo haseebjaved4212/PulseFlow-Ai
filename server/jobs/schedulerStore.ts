@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type { JobStatus, PlatformId } from '../../src/types/domain';
@@ -26,7 +27,9 @@ export interface ServerScheduledJob {
   updatedAt: string;
 }
 
-const DEFAULT_STORE_PATH = path.resolve(process.cwd(), '.data', 'scheduled-jobs.json');
+const DEFAULT_STORE_PATH = process.env.K_SERVICE
+  ? path.join(os.tmpdir(), 'pulseflow-scheduled-jobs.json')
+  : path.resolve(process.cwd(), '.data', 'scheduled-jobs.json');
 const BASE_BACKOFF_MS = 30_000;
 const MAX_BACKOFF_MS = 300_000;
 
